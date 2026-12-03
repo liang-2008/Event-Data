@@ -1,0 +1,44 @@
+# Build & local machine output
+.gradle/
+.gradle-home/
+.kotlin/
+build/
+app/build/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Local Android SDK path
+local.properties
+
+# Signing material — never commit these
+keystore.properties
+*.keystore
+*.jks
+
+# Logs and scratch
+*.log
+build-*.txt
+build-log-*.txt
+wrapper-log.txt
+lint-log.txt
+.test/
+*.hprof
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local SSH material
+.ssh/
+
+# Local preview exports (docs/ keeps the repo copies)
+icon_preview.png
+icon_round_preview.png
+
+# Build artifacts — keep only the released APK
+*.apk
+*.aab
+!release/*.apk

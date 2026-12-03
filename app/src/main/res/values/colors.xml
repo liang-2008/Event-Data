@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F2EDE2</color>
+    <color name="paper_deep">#E8E1D3</color>
+    <color name="surface">#FFFDF8</color>
+    <color name="surface_soft">#F7F2E8</color>
+    <color name="ink">#17141B</color>
+    <color name="ink_soft">#4C4652</color>
+    <color name="muted">#8D857A</color>
+    <color name="line">#DDD4C5</color>
+    <color name="lime">#C9F45C</color>
+    <color name="lime_soft">#EAF8C7</color>
+    <color name="lime_deep">#6D7C25</color>
+    <color name="danger">#C84335</color>
+    <color name="white">#FFFFFF</color>
+    <color name="icon_bg">#19141F</color>
+</resources>

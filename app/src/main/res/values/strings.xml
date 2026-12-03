@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日怪</string>
+    <string name="tagline">怪日子收集器</string>
+    <string name="share_subject">日怪 · 我的日子战报</string>
+    <string name="share_chooser">把这份怪日子发出去</string>
+</resources>
