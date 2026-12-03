@@ -45,7 +45,7 @@ public final class EventEditorDialog extends Dialog {
     };
 
     private static final String[] INSPIRATIONS = {
-            "撸管", "深夜撸串", "准点下班", "喝一杯", "健身", "emo",
+            "深夜撸串", "准点下班", "喝一杯", "健身", "emo",
             "熬夜", "看书", "约会", "发呆", "喝奶茶", "骂老板",
             "做春梦", "吃火锅", "没有拉出来", "早睡成功"
     };
@@ -177,7 +177,7 @@ public final class EventEditorDialog extends Dialog {
         nameInput = new EditText(activity);
         nameInput.setSingleLine(true);
         nameInput.setText(existing == null ? "" : existing.name);
-        nameInput.setHint("比如：撸管、深夜奶茶、健身……");
+        nameInput.setHint("比如：深夜奶茶、健身、翘课……");
         nameInput.setHintTextColor(Ui.alpha(Ui.MUTED, 190));
         nameInput.setTextColor(Ui.INK);
         nameInput.setTextSize(15);

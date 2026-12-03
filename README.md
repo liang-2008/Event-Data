@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="release/riguai-v1.1.0.apk"><b>⬇ 下载 APK</b></a>
+  <a href="release/riguai-v1.2.0.apk"><b>⬇ 下载 APK</b></a>
   &nbsp;·&nbsp;
   <a href="#功能">功能</a>
   &nbsp;·&nbsp;
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.1.0-C9F45C?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.2.0-C9F45C?style=flat-square">
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="Java" src="https://img.shields.io/badge/Java-17-orange?style=flat-square">
   <img alt="Permissions" src="https://img.shields.io/badge/permissions-0-17141B?style=flat-square">
@@ -85,18 +85,19 @@
 - 每天轮换一句「今日怪话」
 - 月度小报：直接看这个月留下了多少痕迹
 - 年度称号：从「空白观察员」到「人形打卡机」
-- 分享战报：把本月 / 今年数据生成为文本，发给朋友
+- 分享战报：把本月 / 今年数据生成一张和全览页同款的长图，直接发给朋友
 
 ## 安装
 
 **要求：Android 8.0（API 26）及以上。**
 
-- 直接下载：[riguai-v1.1.0.apk](https://github.com/liang-2008/Event-Data/releases)
+- 直接下载：[GitHub Releases](https://github.com/liang-2008/Event-Data/releases)
+- 仓库内文件：[riguai-v1.2.0.apk](release/riguai-v1.2.0.apk)
 
 通过 adb 安装：
 
 ```bash
-adb install -r "riguai-v1.1.0.apk"
+adb install -r "riguai-v1.2.0.apk"
 ```
 
 不需要授予任何权限。
@@ -126,7 +127,7 @@ adb install -r "riguai-v1.1.0.apk"
 - 月历和取色器均为自绘 `Canvas` View
 - SQLiteOpenHelper 管理事件与记录；数据库 schema v2 支持同一天多次
 - 无网络权限，无第三方统计分析
-- APK 约 226 KB
+- APK 约 230 KB
 
 ### 数据结构
 
@@ -211,13 +212,15 @@ app/src/main/java/com/event/clock/
 │   ├── AppDatabase.java            SQLite：events + records
 │   ├── Event.java                  事件模型
 │   ├── RecordEntry.java            带次数的日期记录
-│   └── StatsReport.java            月/年统计、连续记录、年度称号、分享文本
+│   └── StatsReport.java            月/年统计、连续记录、年度称号、分享文案
+├── share/
+│   └── ShareFileProvider.java      只读缓存文件 Provider，用于分享战报图片
 └── ui/
     ├── CalendarView.java            自绘月历、彩色圆 / 披萨圆、次数角标
     ├── ColorPickerView.java         自绘取色器
     ├── ConfettiView.java            记录成功的彩纸粒子
     ├── FlowLayout.java              自动换行胶囊布局
-    ├── OverviewSheet.java           全览面板
+    ├── OverviewSheet.java           全览面板、战报长图生成与分享
     ├── EventManagerSheet.java       事件簿
     ├── EventEditorDialog.java       新建 / 编辑事件
     ├── ConfirmDialog.java           确认弹窗
@@ -232,6 +235,13 @@ app/src/main/java/com/event/clock/
 - 当前没有适配平板 / 横屏（界面锁竖屏）
 
 ## 更新日志
+
+### v1.2.0
+
+- 「分享战报」从纯文本升级为一张全览页同款长图（1080px 宽 PNG）
+- 战报长图底部加入项目仓库地址，方便朋友顺着网线找过来
+- 新建事件的名字提示和「灵感」列表移除容易社死的示例词
+- 新增只读 `ShareFileProvider`，分享图片不需要申请存储权限
 
 ### v1.1.0
 

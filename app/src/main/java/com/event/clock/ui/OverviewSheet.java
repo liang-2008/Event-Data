@@ -2,13 +2,16 @@ package com.event.clock.ui;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,13 +20,18 @@ import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.event.clock.R;
 import com.event.clock.data.AppDatabase;
 import com.event.clock.data.Event;
 import com.event.clock.data.RecordEntry;
 import com.event.clock.data.StatsReport;
+import com.event.clock.share.ShareFileProvider;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -143,9 +151,13 @@ public final class OverviewSheet extends Dialog {
         }
         int oldScroll = scroll.getScrollY();
         body.removeAllViews();
+        fillReport(body, false);
+        scroll.post(() -> scroll.scrollTo(0, oldScroll));
+    }
 
-        body.addView(buildHero());
-        body.addView(sectionHeader("事件现场", yearMode ? "看今年 · 也留着本月" : "看本月 · 也留着今年",
+    private void fillReport(LinearLayout target, boolean forShare) {
+        target.addView(buildHero(forShare));
+        target.addView(sectionHeader("事件现场", yearMode ? "看今年 · 也留着本月" : "看本月 · 也留着今年",
                 true));
 
         int maxSelected = 1;
@@ -153,26 +165,24 @@ public final class OverviewSheet extends Dialog {
             maxSelected = Math.max(maxSelected, selectedCount(event));
         }
         if (report.sortedEvents.isEmpty()) {
-            body.addView(buildEmptyEvents());
+            target.addView(buildEmptyEvents());
         } else {
             for (Event event : report.sortedEvents) {
-                body.addView(buildEventRow(event, maxSelected));
+                target.addView(buildEventRow(event, maxSelected));
             }
         }
 
-        body.addView(sectionHeader("年度称号", "由今年的痕迹颁发", true));
-        body.addView(buildTitleCard());
+        target.addView(sectionHeader("年度称号", "由今年的痕迹颁发", true));
+        target.addView(buildTitleCard());
 
-        body.addView(sectionHeader("怪奇档案", "一些没什么用但挺好玩的事实", true));
-        body.addView(buildStatsGrid());
+        target.addView(sectionHeader("怪奇档案", "一些没什么用但挺好玩的事实", true));
+        target.addView(buildStatsGrid());
 
-        body.addView(sectionHeader("这一年的节奏", "每个月留下了多少痕迹", true));
-        body.addView(buildYearChart());
-
-        scroll.post(() -> scroll.scrollTo(0, oldScroll));
+        target.addView(sectionHeader("这一年的节奏", "每个月留下了多少痕迹", true));
+        target.addView(buildYearChart());
     }
 
-    private View buildHero() {
+    private View buildHero(boolean forShare) {
         LinearLayout hero = Ui.vertical(activity);
         hero.setBackground(Ui.rounded(Ui.INK, 24));
         hero.setPadding(Ui.dp(18), Ui.dp(16), Ui.dp(18), Ui.dp(16));
@@ -193,33 +203,41 @@ public final class OverviewSheet extends Dialog {
         top.addView(kicker, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        LinearLayout toggle = Ui.horizontal(activity);
-        toggle.setPadding(Ui.dp(3), Ui.dp(3), Ui.dp(3), Ui.dp(3));
-        toggle.setBackground(Ui.rounded(0xFF2A2530, 16));
-        top.addView(toggle, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (forShare) {
+            TextView badge = Ui.text(activity, yearMode ? "今年" : "本月",
+                    11, Ui.INK, Ui.SANS_BOLD);
+            badge.setGravity(Gravity.CENTER);
+            badge.setBackground(Ui.rounded(Ui.LIME, 14));
+            top.addView(badge, new LinearLayout.LayoutParams(Ui.dp(48), Ui.dp(28)));
+        } else {
+            LinearLayout toggle = Ui.horizontal(activity);
+            toggle.setPadding(Ui.dp(3), Ui.dp(3), Ui.dp(3), Ui.dp(3));
+            toggle.setBackground(Ui.rounded(0xFF2A2530, 16));
+            top.addView(toggle, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        TextView monthButton = toggleButton("本月", !yearMode);
-        toggle.addView(monthButton, new LinearLayout.LayoutParams(
-                Ui.dp(48), Ui.dp(28)));
-        monthButton.setOnClickListener(v -> {
-            if (yearMode) {
-                yearMode = false;
-                render();
-            }
-        });
+            TextView monthButton = toggleButton("本月", !yearMode);
+            toggle.addView(monthButton, new LinearLayout.LayoutParams(
+                    Ui.dp(48), Ui.dp(28)));
+            monthButton.setOnClickListener(v -> {
+                if (yearMode) {
+                    yearMode = false;
+                    render();
+                }
+            });
 
-        TextView yearButton = toggleButton("今年", yearMode);
-        LinearLayout.LayoutParams yearButtonLp = new LinearLayout.LayoutParams(
-                Ui.dp(48), Ui.dp(28));
-        yearButtonLp.leftMargin = Ui.dp(2);
-        toggle.addView(yearButton, yearButtonLp);
-        yearButton.setOnClickListener(v -> {
-            if (!yearMode) {
-                yearMode = true;
-                render();
-            }
-        });
+            TextView yearButton = toggleButton("今年", yearMode);
+            LinearLayout.LayoutParams yearButtonLp = new LinearLayout.LayoutParams(
+                    Ui.dp(48), Ui.dp(28));
+            yearButtonLp.leftMargin = Ui.dp(2);
+            toggle.addView(yearButton, yearButtonLp);
+            yearButton.setOnClickListener(v -> {
+                if (!yearMode) {
+                    yearMode = true;
+                    render();
+                }
+            });
+        }
 
         LinearLayout numberRow = Ui.horizontal(activity);
         numberRow.setGravity(Gravity.BOTTOM);
@@ -552,15 +570,172 @@ public final class OverviewSheet extends Dialog {
         return card;
     }
 
+    /**
+     * 生成一张和全览页同款的长图。用 360dp 宽排版，再放大到 1080px，
+     * 这样在手机上排版稳定，拿到社交软件里也不会糊。
+     */
+    private View buildPoster() {
+        LinearLayout poster = Ui.vertical(activity);
+        poster.setBackgroundColor(Ui.PAPER);
+        poster.setPadding(Ui.dp(20), Ui.dp(24), Ui.dp(20), Ui.dp(20));
+
+        TextView kicker = Ui.text(activity, "日怪 / DAY MONSTER", 10, Ui.LIME_DEEP, Ui.SANS_BOLD);
+        Ui.setLetterSpacing(kicker, 0.16f);
+        poster.addView(kicker);
+
+        TextView title = Ui.text(activity, "把日子翻个底朝天", 27, Ui.INK, Ui.SERIF);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        titleLp.topMargin = Ui.dp(4);
+        poster.addView(title, titleLp);
+
+        TextView subtitle = Ui.text(activity,
+                report.year + " 年 " + report.month.getMonthValue() + " 月 · OVERVIEW / 全览",
+                10.5f, Ui.MUTED, Ui.SANS_MEDIUM);
+        Ui.setLetterSpacing(subtitle, 0.04f);
+        LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subtitleLp.topMargin = Ui.dp(6);
+        poster.addView(subtitle, subtitleLp);
+
+        poster.addView(Ui.spacer(activity, 16));
+        fillReport(poster, true);
+        poster.addView(buildPosterFooter());
+        return poster;
+    }
+
+    private View buildPosterFooter() {
+        LinearLayout footer = Ui.vertical(activity);
+        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        footerLp.topMargin = Ui.dp(22);
+        footer.setLayoutParams(footerLp);
+
+        View line = new View(activity);
+        line.setBackgroundColor(Ui.LINE);
+        footer.addView(line, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(0.8f))));
+
+        LinearLayout brand = Ui.horizontal(activity);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        brandLp.topMargin = Ui.dp(12);
+        footer.addView(brand, brandLp);
+
+        TextView emblem = new TextView(activity);
+        emblem.setText("👁");
+        emblem.setTextSize(15);
+        emblem.setGravity(Gravity.CENTER);
+        emblem.setBackground(Ui.circle(Ui.LIME));
+        brand.addView(emblem, new LinearLayout.LayoutParams(Ui.dp(34), Ui.dp(34)));
+
+        LinearLayout brandText = Ui.vertical(activity);
+        LinearLayout.LayoutParams brandTextLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        brandTextLp.leftMargin = Ui.dp(10);
+        brand.addView(brandText, brandTextLp);
+
+        TextView name = Ui.text(activity, "日怪 · DAY MONSTER", 9.5f, Ui.INK, Ui.SANS_BOLD);
+        Ui.setLetterSpacing(name, 0.08f);
+        brandText.addView(name);
+
+        TextView tagline = Ui.text(activity, "把奇怪的每一天，收进日历。", 9, Ui.MUTED, Ui.SANS);
+        LinearLayout.LayoutParams taglineLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        taglineLp.topMargin = Ui.dp(2);
+        brandText.addView(tagline, taglineLp);
+
+        TextView period = Ui.text(activity,
+                report.year + "." + String.format(java.util.Locale.ROOT, "%02d",
+                        report.month.getMonthValue()),
+                9.5f, Ui.MUTED, Ui.MONO);
+        brand.addView(period);
+
+        TextView repository = Ui.text(activity,
+                "github.com/liang-2008/Event-Data", 8.5f, Ui.MUTED, Ui.MONO);
+        LinearLayout.LayoutParams repositoryLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        repositoryLp.topMargin = Ui.dp(9);
+        footer.addView(repository, repositoryLp);
+        return footer;
+    }
+
+    private Bitmap buildShareBitmap() {
+        View poster = buildPoster();
+        int width = Ui.dp(360);
+        poster.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        int height = poster.getMeasuredHeight();
+        if (height <= 0) {
+            throw new IllegalStateException("战报高度异常");
+        }
+        poster.layout(0, 0, width, height);
+
+        Bitmap raw = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(raw);
+        canvas.drawColor(Ui.PAPER);
+        poster.draw(canvas);
+
+        int outputWidth = 1080;
+        if (width == outputWidth) {
+            return raw;
+        }
+        int outputHeight = Math.max(1, Math.round(height * (outputWidth / (float) width)));
+        Bitmap scaled = Bitmap.createScaledBitmap(raw, outputWidth, outputHeight, true);
+        raw.recycle();
+        return scaled;
+    }
+
+    private File writeShareImage(Bitmap bitmap) throws IOException {
+        File directory = new File(activity.getCacheDir(), "share");
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IOException("无法创建缓存目录");
+        }
+
+        File[] oldFiles = directory.listFiles();
+        if (oldFiles != null) {
+            long cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+            for (File old : oldFiles) {
+                if (old.isFile() && old.lastModified() < cutoff) {
+                    // 只清理自己产生的旧战报，避免缓存无限长大。
+                    old.delete();
+                }
+            }
+        }
+
+        File file = new File(directory, "riguai-report-" + System.currentTimeMillis() + ".png");
+        try (FileOutputStream output = new FileOutputStream(file)) {
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+                throw new IOException("PNG 编码失败");
+            }
+        }
+        return file;
+    }
+
     private void shareReport() {
-        Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_SUBJECT, activity.getString(R.string.share_subject));
-        send.putExtra(Intent.EXTRA_TEXT, report.shareText());
+        Bitmap bitmap = null;
         try {
-            activity.startActivity(Intent.createChooser(send, activity.getString(R.string.share_chooser)));
-        } catch (Exception ignored) {
-            // 没有能分享的 App 就算了。
+            bitmap = buildShareBitmap();
+            File file = writeShareImage(bitmap);
+            Uri uri = ShareFileProvider.uriFor(activity, file);
+
+            Intent send = new Intent(Intent.ACTION_SEND);
+            send.setType("image/png");
+            send.putExtra(Intent.EXTRA_STREAM, uri);
+            send.putExtra(Intent.EXTRA_SUBJECT, activity.getString(R.string.share_subject));
+            send.putExtra(Intent.EXTRA_TEXT, "日怪 · " + report.year + " 年 "
+                    + report.month.getMonthValue() + " 月战报");
+            send.setClipData(ClipData.newRawUri("日怪战报", uri));
+            send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(Intent.createChooser(send,
+                    activity.getString(R.string.share_chooser)));
+        } catch (Exception e) {
+            Toast.makeText(activity, "战报图片没生成出来，再试一次", Toast.LENGTH_SHORT).show();
+        } finally {
+            if (bitmap != null) {
+                bitmap.recycle();
+            }
         }
     }
 

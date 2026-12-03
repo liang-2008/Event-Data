@@ -231,7 +231,8 @@ public final class StatsReport {
         builder.append("最长连续记录：").append(longestStreak).append(" 天\n");
         builder.append("最常出勤：").append(topWeekday).append('\n');
         builder.append("今年出勤率：").append(yearAttendancePercent).append("%\n");
-        builder.append("\n—— 用「日怪」记录奇怪的日子。");
+        builder.append("\n—— 用「日怪」记录奇怪的日子。\n");
+        builder.append("github.com/liang-2008/Event-Data");
         return builder.toString();
     }
 }
