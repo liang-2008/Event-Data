@@ -91,7 +91,7 @@
 
 **要求：Android 8.0（API 26）及以上。**
 
-- 直接下载：[riguai-v1.1.0.apk](release/riguai-v1.1.0.apk)
+- 直接下载：[riguai-v1.1.0.apk](https://github.com/liang-2008/Event-Data/releases)
 
 通过 adb 安装：
 
