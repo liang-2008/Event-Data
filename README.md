@@ -4,11 +4,11 @@
 
 <p align="center">
   <b>用颜色收留日子。</b><br>
-  把拉屎、撸管、喝奶茶、健身、熬夜……这些不值得解释的小事，圈进一本自己的日历。
+  把拉屎、喝奶茶、健身、熬夜……这些不值得解释的小事，圈进一本自己的日历。
 </p>
 
 <p align="center">
-  <a href="release/riguai-v1.2.0.apk"><b>⬇ 下载 APK</b></a>
+  <a href="release/riguai-v1.3.0.apk"><b>⬇ 下载 APK</b></a>
   &nbsp;·&nbsp;
   <a href="#功能">功能</a>
   &nbsp;·&nbsp;
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.2.0-C9F45C?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.3.0-C9F45C?style=flat-square">
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="Java" src="https://img.shields.io/badge/Java-17-orange?style=flat-square">
   <img alt="Permissions" src="https://img.shields.io/badge/permissions-0-17141B?style=flat-square">
@@ -61,6 +61,16 @@
 - 14 色自绘取色器，选中颜色顶部预览实时变化
 - 支持编辑和删除；删除事件会一并删除它的所有记录
 
+### 隐藏事件
+
+- 连续点左上角 logo 五次，打开隐藏栏
+- 第一次进入需要设置六位数字密码，之后每次进入都要验证
+- 隐藏栏里可以把任意事件移入 / 移出
+- **隐藏开 / 关**：
+  - 开：隐藏事件会出现在日历、事件胶囊、事件簿、全览和分享战报里
+  - 关：所有公开界面都看不到隐藏事件，但记录仍然保留
+- 密码以加盐 SHA-256 形式保存在本机，不存明文
+
 ### 全览与统计
 
 每个事件同时显示：
@@ -92,17 +102,17 @@
 **要求：Android 8.0（API 26）及以上。**
 
 - 直接下载：[GitHub Releases](https://github.com/liang-2008/Event-Data/releases)
-- 仓库内文件：[riguai-v1.2.0.apk](release/riguai-v1.2.0.apk)
+- 仓库内文件：[riguai-v1.3.0.apk](release/riguai-v1.3.0.apk)
 
 通过 adb 安装：
 
 ```bash
-adb install -r "riguai-v1.2.0.apk"
+adb install -r "riguai-v1.3.0.apk"
 ```
 
 不需要授予任何权限。
 
-> 从 v1.0.0 覆盖安装会保留旧数据。旧记录在数据库升级后默认计为 1 次。
+> 从旧版本覆盖安装会保留旧数据。旧记录在数据库升级后默认计为 1 次；旧事件默认都在明面上。
 
 ## 使用
 
@@ -112,6 +122,7 @@ adb install -r "riguai-v1.2.0.apk"
 4. 点日历上的任意日期，可以查看或补记那一天。
 5. 右上角「事件」：添加你的自定义怪事件。
 6. 右上角「全览」：看本月 / 今年的全部统计。
+7. 连点左上角 logo 五次：验证六位密码，进入隐藏栏。
 
 ## 数据与隐私
 
@@ -119,21 +130,22 @@ adb install -r "riguai-v1.2.0.apk"
 - **不联网、不申请任何权限、不上传数据**
 - 没有账号系统，没有云同步
 - 卸载 App 或清除应用数据会删除记录；如果系统开启了自动备份，卸载重装可能由系统恢复数据
+- 隐藏栏是**界面级隐藏**，不会加密数据库；忘记六位密码时只能清除应用数据后重设
 
 ## 技术实现
 
 - 纯 **Java 17** + Android 原生 View，没有 AndroidX、Compose、Kotlin 或第三方运行库
 - 单 Activity，全部界面按需构建
 - 月历和取色器均为自绘 `Canvas` View
-- SQLiteOpenHelper 管理事件与记录；数据库 schema v2 支持同一天多次
+- SQLiteOpenHelper 管理事件与记录；数据库 schema v3 增加隐藏事件标记
 - 无网络权限，无第三方统计分析
-- APK 约 230 KB
+- APK 约 236 KB
 
 ### 数据结构
 
 ```sql
 events (
-  _id, name, emoji, color, sort_order, created_at
+  _id, name, emoji, color, hidden, sort_order, created_at
 )
 
 records (
@@ -211,6 +223,8 @@ app/src/main/java/com/event/clock/
 ├── data/
 │   ├── AppDatabase.java            SQLite：events + records
 │   ├── Event.java                  事件模型
+│   ├── EventVisibility.java        隐藏事件的公开可见性判断
+│   ├── HiddenPrefs.java            隐藏开关与加盐密码哈希
 │   ├── RecordEntry.java            带次数的日期记录
 │   └── StatsReport.java            月/年统计、连续记录、年度称号、分享文案
 ├── share/
@@ -222,7 +236,9 @@ app/src/main/java/com/event/clock/
     ├── FlowLayout.java              自动换行胶囊布局
     ├── OverviewSheet.java           全览面板、战报长图生成与分享
     ├── EventManagerSheet.java       事件簿
+    ├── HiddenEventsSheet.java       隐藏栏、隐藏开关、移入 / 移出
     ├── EventEditorDialog.java       新建 / 编辑事件
+    ├── PinGateDialog.java           六位数字密码验证 / 设置
     ├── ConfirmDialog.java           确认弹窗
     └── Ui.java                     颜色、字体、圆角、Ripple 等 UI 工具
 ```
@@ -235,6 +251,15 @@ app/src/main/java/com/event/clock/
 - 当前没有适配平板 / 横屏（界面锁竖屏）
 
 ## 更新日志
+
+### v1.3.0
+
+- 新增隐藏栏：连续点左上角 logo 五次，并用六位数字密码进入
+- 支持把事件移入 / 移出隐藏栏；新增「隐藏开/关」全局开关
+- 开关关闭时，隐藏事件从日历、事件胶囊、事件簿、全览和分享长图中完全消失
+- 隐藏事件记录仍保留在本机，重新打开开关即可恢复展示
+- 数据库升级到 v3，旧事件默认都在明面上，旧记录不受影响
+- 隐藏栏内可以修改六位密码
 
 ### v1.2.0
 

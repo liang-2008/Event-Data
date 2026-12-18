@@ -76,10 +76,18 @@ public final class StatsReport {
         Map<LocalDate, Integer> dayTotals = new HashMap<>();
         Map<DayOfWeek, Integer> weekdayCounts = new EnumMap<>(DayOfWeek.class);
         int[] monthlyTotals = new int[12];
+        Set<Long> knownEventIds = new HashSet<>();
+        for (Event event : events) {
+            knownEventIds.add(event.id);
+        }
 
         int monthTotal = 0;
         int yearTotal = 0;
         for (RecordEntry record : yearRecords) {
+            if (!knownEventIds.contains(record.eventId)) {
+                // 隐藏事件（或已删除事件）的记录不应该混进公开战报。
+                continue;
+            }
             LocalDate date = record.date;
             if (date.getYear() != year) {
                 continue;

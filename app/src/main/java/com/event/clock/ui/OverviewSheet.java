@@ -25,6 +25,8 @@ import android.widget.Toast;
 import com.event.clock.R;
 import com.event.clock.data.AppDatabase;
 import com.event.clock.data.Event;
+import com.event.clock.data.EventVisibility;
+import com.event.clock.data.HiddenPrefs;
 import com.event.clock.data.RecordEntry;
 import com.event.clock.data.StatsReport;
 import com.event.clock.share.ShareFileProvider;
@@ -55,7 +57,8 @@ public final class OverviewSheet extends Dialog {
         this.database = database;
         LocalDate today = LocalDate.now();
         YearMonth month = YearMonth.from(today);
-        List<Event> events = database.getEvents();
+        List<Event> events = EventVisibility.visible(database.getEvents(),
+                HiddenPrefs.isShowHidden(activity));
         List<RecordEntry> records = database.getRecordsForYear(today.getYear());
         this.report = StatsReport.build(month, events, records, today);
         build();

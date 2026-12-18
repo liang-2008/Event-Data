@@ -18,6 +18,8 @@ import android.widget.Toast;
 import com.event.clock.R;
 import com.event.clock.data.AppDatabase;
 import com.event.clock.data.Event;
+import com.event.clock.data.EventVisibility;
+import com.event.clock.data.HiddenPrefs;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -158,7 +160,8 @@ public final class EventManagerSheet extends Dialog {
             return;
         }
         listContainer.removeAllViews();
-        List<Event> events = database.getEvents();
+        List<Event> events = EventVisibility.visible(database.getEvents(),
+                HiddenPrefs.isShowHidden(activity));
         countLabel.setText(events.size() + " / " + MAX_EVENTS + "  个事件");
         int year = LocalDate.now().getYear();
         Map<Long, Integer> yearCounts = database.getCountsForYear(year);
@@ -213,7 +216,8 @@ public final class EventManagerSheet extends Dialog {
             texts.addView(name);
 
             TextView meta = Ui.text(activity,
-                    "今年 " + yearCounts.getOrDefault(event.id, 0) + " 次 · 一个颜色，一种怪",
+                    "今年 " + yearCounts.getOrDefault(event.id, 0) + " 次 · 一个颜色，一种怪"
+                            + (event.hidden ? " · 已隐藏" : ""),
                     10.5f, Ui.MUTED, Ui.SANS);
             LinearLayout.LayoutParams metaLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

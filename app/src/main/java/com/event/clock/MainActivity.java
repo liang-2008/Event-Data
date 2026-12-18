@@ -3,6 +3,7 @@ package com.event.clock;
 import android.app.Activity;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -16,12 +17,16 @@ import android.widget.TextView;
 
 import com.event.clock.data.AppDatabase;
 import com.event.clock.data.Event;
+import com.event.clock.data.EventVisibility;
+import com.event.clock.data.HiddenPrefs;
 import com.event.clock.data.RecordEntry;
 import com.event.clock.ui.CalendarView;
 import com.event.clock.ui.ConfettiView;
 import com.event.clock.ui.EventManagerSheet;
 import com.event.clock.ui.FlowLayout;
+import com.event.clock.ui.HiddenEventsSheet;
 import com.event.clock.ui.OverviewSheet;
+import com.event.clock.ui.PinGateDialog;
 import com.event.clock.ui.Ui;
 
 import java.time.DayOfWeek;
@@ -115,6 +120,8 @@ public class MainActivity extends Activity {
     private ConfettiView confetti;
     private View activeSnack;
     private LocalDate lastKnownToday = LocalDate.now();
+    private int logoTapCount;
+    private long firstLogoTapAt;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -187,7 +194,7 @@ public class MainActivity extends Activity {
     }
 
     private void reloadEvents() {
-        events = database.getEvents();
+        events = EventVisibility.visible(database.getEvents(), HiddenPrefs.isShowHidden(this));
         eventMap.clear();
         for (Event event : events) {
             eventMap.put(event.id, event);
@@ -235,6 +242,7 @@ public class MainActivity extends Activity {
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.logo_mark);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setOnClickListener(this::onLogoTapped);
         header.addView(logo, new LinearLayout.LayoutParams(Ui.dp(44), Ui.dp(44)));
 
         LinearLayout titleCol = Ui.vertical(this);
@@ -345,6 +353,25 @@ public class MainActivity extends Activity {
         next.setOnClickListener(v -> changeMonth(1, true));
 
         return hero;
+    }
+
+    /**
+     * 隐藏栏的秘密入口：连续点左上角 logo 五次。
+     * 不画提示、不弹 toast，避免被旁人一眼发现。
+     */
+    private void onLogoTapped(View logo) {
+        long now = SystemClock.uptimeMillis();
+        if (logoTapCount == 0 || now - firstLogoTapAt > 3500L) {
+            logoTapCount = 0;
+            firstLogoTapAt = now;
+        }
+        logoTapCount++;
+        if (logoTapCount >= 5) {
+            logoTapCount = 0;
+            firstLogoTapAt = 0;
+            logo.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            requestHiddenAccess();
+        }
     }
 
     private View buildCalendarCard() {
@@ -931,6 +958,22 @@ public class MainActivity extends Activity {
             refreshMonth();
         });
         sheet.show();
+    }
+
+    private void openHidden() {
+        HiddenEventsSheet sheet = new HiddenEventsSheet(this, database, () -> {
+            reloadEvents();
+            refreshMonth();
+        });
+        sheet.show();
+    }
+
+    private void requestHiddenAccess() {
+        if (HiddenPrefs.hasPin(this)) {
+            new PinGateDialog(this, false, this::openHidden).show();
+        } else {
+            new PinGateDialog(this, true, this::openHidden).show();
+        }
     }
 
     private void showSnack(String message, int dotColor) {

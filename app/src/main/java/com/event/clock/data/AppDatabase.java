@@ -20,7 +20,7 @@ import java.util.Map;
 public final class AppDatabase extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "riguai.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     public static final int DEFAULT_EVENT_COLOR = 0xFF8A5A35;
 
@@ -44,6 +44,7 @@ public final class AppDatabase extends SQLiteOpenHelper {
                 + "name TEXT NOT NULL,"
                 + "emoji TEXT NOT NULL DEFAULT '🌀',"
                 + "color INTEGER NOT NULL,"
+                + "hidden INTEGER NOT NULL DEFAULT 0,"
                 + "sort_order INTEGER NOT NULL DEFAULT 0,"
                 + "created_at INTEGER NOT NULL"
                 + ")");
@@ -73,13 +74,18 @@ public final class AppDatabase extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + TABLE_RECORDS
                     + " ADD COLUMN count INTEGER NOT NULL DEFAULT 1");
         }
+        if (oldVersion < 3) {
+            // v3：事件可以搬进隐藏栏，默认所有旧事件都在明面上。
+            db.execSQL("ALTER TABLE " + TABLE_EVENTS
+                    + " ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0");
+        }
     }
 
     public List<Event> getEvents() {
         List<Event> events = new ArrayList<>();
         try (Cursor cursor = getReadableDatabase().query(
                 TABLE_EVENTS,
-                new String[]{"_id", "name", "emoji", "color"},
+                new String[]{"_id", "name", "emoji", "color", "hidden"},
                 null, null, null, null,
                 "sort_order ASC, _id ASC")) {
             while (cursor.moveToNext()) {
@@ -87,7 +93,8 @@ public final class AppDatabase extends SQLiteOpenHelper {
                         cursor.getLong(0),
                         cursor.getString(1),
                         cursor.getString(2),
-                        cursor.getInt(3)
+                        cursor.getInt(3),
+                        cursor.getInt(4) != 0
                 ));
             }
         }
@@ -114,10 +121,11 @@ public final class AppDatabase extends SQLiteOpenHelper {
         values.put("name", name);
         values.put("emoji", emoji);
         values.put("color", color);
+        values.put("hidden", 0);
         values.put("sort_order", nextOrder);
         values.put("created_at", System.currentTimeMillis());
         long id = db.insertOrThrow(TABLE_EVENTS, null, values);
-        return new Event(id, name, emoji, color);
+        return new Event(id, name, emoji, color, false);
     }
 
     public void updateEvent(long id, String name, String emoji, int color) {
@@ -125,6 +133,12 @@ public final class AppDatabase extends SQLiteOpenHelper {
         values.put("name", name);
         values.put("emoji", emoji);
         values.put("color", color);
+        getWritableDatabase().update(TABLE_EVENTS, values, "_id = ?", new String[]{String.valueOf(id)});
+    }
+
+    public void setEventHidden(long id, boolean hidden) {
+        ContentValues values = new ContentValues();
+        values.put("hidden", hidden ? 1 : 0);
         getWritableDatabase().update(TABLE_EVENTS, values, "_id = ?", new String[]{String.valueOf(id)});
     }
 
