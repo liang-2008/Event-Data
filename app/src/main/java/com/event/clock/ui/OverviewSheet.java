@@ -794,6 +794,7 @@ public final class OverviewSheet extends Dialog {
                 }
             }
             float baseY = bottom;
+            final float labelSize = Ui.sp(8.5f);
             for (int i = 0; i < 12; i++) {
                 float cx = left + slot * i + slot / 2f;
                 float h = values[i] == 0 ? Ui.dpf(2) : (bottom - top) * values[i] / max;
@@ -818,11 +819,21 @@ public final class OverviewSheet extends Dialog {
                 }
                 labelPaint.setColor(i + 1 == currentMonth ? Ui.INK : Ui.MUTED);
                 labelPaint.setTypeface(i + 1 == currentMonth ? Ui.SANS_MEDIUM : Ui.SANS);
+                labelPaint.setTextSize(labelSize);
                 canvas.drawText(String.valueOf(i + 1), cx, getHeight() - Ui.dpf(3), labelPaint);
                 if (i + 1 == peakMonth && max > 0 && values[i] > 0) {
+                    String peakLabel = String.valueOf(values[i]);
                     labelPaint.setColor(Ui.INK);
                     labelPaint.setTypeface(Ui.SANS_BOLD);
-                    canvas.drawText(String.valueOf(values[i]), cx, baseY - h - Ui.dpf(4), labelPaint);
+                    labelPaint.setTextSize(labelSize);
+                    float maxWidth = Math.max(Ui.dpf(5), slot - Ui.dpf(3));
+                    float textWidth = labelPaint.measureText(peakLabel);
+                    if (textWidth > maxWidth) {
+                        // 三位数以上的峰值标签不能和相邻月份撞在一起。
+                        labelPaint.setTextSize(Math.max(Ui.sp(5.5f),
+                                labelSize * maxWidth / textWidth));
+                    }
+                    canvas.drawText(peakLabel, cx, baseY - h - Ui.dpf(4), labelPaint);
                 }
             }
         }
