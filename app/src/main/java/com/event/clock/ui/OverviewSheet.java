@@ -413,7 +413,12 @@ public final class OverviewSheet extends Dialog {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView countView = Ui.text(activity, String.valueOf(count), 17, Ui.INK, Ui.SERIF);
         countView.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.addView(countView);
+        countView.setSingleLine(true);
+        // 竖排 LinearLayout 的默认子布局宽度是 MATCH_PARENT；
+        // 如果这里不显式 wrap_content，数字列会被下面的「本月」标签撑窄，
+        // 22、100 这类较宽的数字会被截断。
+        box.addView(countView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView labelView = Ui.text(activity, label, 9, Ui.MUTED, Ui.SANS);
         labelView.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
