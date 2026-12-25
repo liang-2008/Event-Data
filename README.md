@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="release/riguai-v1.3.2.apk"><b>⬇ 下载 APK</b></a>
+  <a href="release/riguai-v1.3.3.apk"><b>⬇ 下载 APK</b></a>
   &nbsp;·&nbsp;
   <a href="#功能">功能</a>
   &nbsp;·&nbsp;
@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.3.2-C9F45C?style=flat-square">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.3.3-C9F45C?style=flat-square">
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white">
   <img alt="Java" src="https://img.shields.io/badge/Java-17-orange?style=flat-square">
   <img alt="Permissions" src="https://img.shields.io/badge/permissions-0-17141B?style=flat-square">
@@ -102,12 +102,12 @@
 **要求：Android 8.0（API 26）及以上。**
 
 - 直接下载：[GitHub Releases](https://github.com/liang-2008/Event-Data/releases)
-- 仓库内文件：[riguai-v1.3.2.apk](release/riguai-v1.3.2.apk)
+- 仓库内文件：[riguai-v1.3.3.apk](release/riguai-v1.3.3.apk)
 
 通过 adb 安装：
 
 ```bash
-adb install -r "riguai-v1.3.2.apk"
+adb install -r "riguai-v1.3.3.apk"
 ```
 
 不需要授予任何权限。
@@ -251,6 +251,11 @@ app/src/main/java/com/event/clock/
 - 当前没有适配平板 / 横屏（界面锁竖屏）
 
 ## 更新日志
+
+### v1.3.3
+
+- 修复分享战报长图中事件次数数字整体消失的问题
+- 原因是次数标签使用单行横向滚动模式，离屏生成长图时无法正常绘制；改为最多一行显示
 
 ### v1.3.2
 

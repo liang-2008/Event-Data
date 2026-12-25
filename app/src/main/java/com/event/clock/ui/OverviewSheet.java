@@ -413,7 +413,9 @@ public final class OverviewSheet extends Dialog {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView countView = Ui.text(activity, String.valueOf(count), 17, Ui.INK, Ui.SERIF);
         countView.setGravity(Gravity.CENTER_HORIZONTAL);
-        countView.setSingleLine(true);
+        // 不用 setSingleLine：它会把 TextView 变成横向滚动，在离屏生成分享长图时
+        // 文字会整块画不出来。maxLines=1 在界面和长图里都能正常绘制。
+        countView.setMaxLines(1);
         // 竖排 LinearLayout 的默认子布局宽度是 MATCH_PARENT；
         // 如果这里不显式 wrap_content，数字列会被下面的「本月」标签撑窄，
         // 22、100 这类较宽的数字会被截断。
